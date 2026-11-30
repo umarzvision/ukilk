@@ -488,6 +488,7 @@ public sealed class QalamController : IDisposable
         if ((now - _excludedCheckedAt).TotalMilliseconds < 700) return _excludedCache;
         _excludedCheckedAt = now;
         var app = _platform.ForegroundApp();
+        if (app == null) return _excludedCache;   // a failed lookup is not a switch to another app
         if (app != _excludedCacheApp)
         {
             _excludedCacheApp = app;

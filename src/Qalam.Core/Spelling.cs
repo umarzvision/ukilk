@@ -291,6 +291,7 @@ public sealed class SpellFixer
     /// <summary>Returns the corrected token (punctuation kept), or null to leave it alone.</summary>
     public string? Fix(string token, KeyboardLayout layout, string? contextLang, bool sentenceStart)
     {
+        contextLang ??= layout.Language;   // start of a field: the layout tells the language
         var core = Detector.Core(token);
         if (core.Length < 3 || core.Length > 30 || Detector.LooksTechnical(token)) return null;
         // compound and shortened words ("кто-то", "из-за", "e-mail", "don't") are left as typed

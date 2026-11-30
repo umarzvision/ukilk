@@ -234,6 +234,12 @@ Console.WriteLine("\n=== Typos and context ===");
     fp.Type("Ха", L["ru"]); fp.Current = L["en"]; fp.Type("nfh ", L["en"]);
     Check($"mixed word untouched: '{fp.Screen}'", fp.Screen.ToString() == "Хаnfh ");
     Check("no forgotten first letter is invented", ctl.Engine.Speller.Fix("атар", L["tg"], "tg", false) != "хатар" && ctl.Engine.Speller.Fix("ривет", L["ru"], "ru", false) == null);
+    // a reset in the middle of a word (app check, focus): the tail is left alone ("Нписал" bug)
+    fp.Screen.Clear(); fp.Click(); fp.Current = L["ru"];
+    fp.Type("Мы Н", L["ru"]); ctl.Engine.Reset(); fp.Type("аписал ", L["ru"]);
+    Check($"tail after a mid-word reset untouched: '{fp.Screen}'", fp.Screen.ToString() == "Мы Написал ");
+    fp.Type("сдесь ", L["ru"]);
+    Check($"next word corrected again: '{fp.Screen}'", fp.Screen.ToString() == "Мы Написал здесь ");
     fp.Current = L["ru"];
     settings.FixTypos = false; ctl.ApplySettings();
     fp.Screen.Clear(); fp.Click(); fp.Current = L["ru"];

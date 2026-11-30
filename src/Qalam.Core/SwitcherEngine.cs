@@ -365,7 +365,9 @@ public sealed class SwitcherEngine
 
     public void Reset()
     {
-        _unsafeWord = false;
+        // reset in the middle of a word (focus or app check, click, arrow key…): the letters that follow are
+        // only the END of a word whose start we no longer know — never "correct" such a tail ("Нписал", "Ххатар")
+        _unsafeWord = _word.Count > 0;
         _word.Clear(); _lastWord = new(); _boundaryLeft = 0; _contextLang = null; _lastConverted = false; _committed.Clear();
         _prevCore = null;
         _undoAvailable = false; _manualActive = false;
