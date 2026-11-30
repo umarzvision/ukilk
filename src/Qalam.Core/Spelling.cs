@@ -315,7 +315,9 @@ public sealed class SpellFixer
         // Seen in real texts but not in the spelling dictionary: slang, names, rare forms — or a
         // common misspelling ("сдесь", "teh", "recieve"). Only fixed when the right word is far more common.
         float? own = cyrillic ? (_det.Model("ru")?.Exact(lower) ?? _det.Model("ru")?.Frequency(lower)) : _det.Model("en")?.Exact(lower);
-        if (own == null && More(cyrillic ? "ru" : "en", lower)) own = 1.5f;
+        // seen in big real-text corpora (a rare form, an adverb like "генерально", slang): far stronger evidence needed
+        bool rareButReal = false;
+        if (own == null && More(cyrillic ? "ru" : "en", lower)) { own = 1.5f; rareButReal = true; }
 
         TajikAllowed = layout.Language == "tg" || contextLang == "tg";
         var alphabet = cyrillic ? Cyr + (layout.Language == "tg" || contextLang == "tg" ? Tg : "") : Lat;
@@ -331,9 +333,11 @@ public sealed class SpellFixer
         {
             // a letter is missing: "привт" → "привет" (never the first one: "атар" is more likely the end of a
             // word whose start we did not see than "хатар" with a forgotten "х")
+            // …and adding letters at the very end mostly changes the form ("генерально" → "генеральной")
             if (i > 0)
             foreach (var c in alphabet)
-                Consider(lower[..i] + c + lower[i..], (i > 0 && lower[i - 1] == c) || (i < lower.Length && lower[i] == c) ? 0.4 : 0.1);
+                Consider(lower[..i] + c + lower[i..], ((i > 0 && lower[i - 1] == c) || (i < lower.Length && lower[i] == c) ? 0.4 : 0.1)
+                                                       - (cyrillic && i >= lower.Length - 1 ? 0.7 : 0));
             if (i == lower.Length) break;
 
             // the ending of a Russian/Tajik word is often a valid form the dictionaries lack
@@ -357,7 +361,7 @@ public sealed class SpellFixer
                 Consider(lower[..i] + lower[i + 1] + lower[i] + lower[(i + 2)..], 0.6);
         }
         // two words written together: "незнаю" → "не знаю", "alot" → "a lot", "thetime" → "the time"
-        var glueLeft = cyrillic ? new[] { "не", "ни", "в", "во", "у" } : new[] { "a" };
+        var glueLeft = cyrillic ? new[] { "не", "ни", "в", "во" } : new[] { "a" };
         for (int i = 1; i < lower.Length; i++)
         {
             var (l, r) = (lower[..i], lower[i..]);
@@ -366,7 +370,7 @@ public sealed class SpellFixer
             bool particle = glueLeft.Contains(l) && zr >= 4.5 && r.Length >= 3
                             && (l is not ("не" or "ни") || VerbEndings.Any(r.EndsWith));
             // two full words glued; Russian compounds with -о-/-е- ("радиокомплекс", "киноверсия") stay
-            bool twoWords = zl >= 5.0 && zr >= 5.0 && l.Length >= 3 && r.Length >= 3 && !(cyrillic && l[^1] is 'о' or 'е');
+            bool twoWords = zl >= 5.0 && zr >= 5.0 && l.Length >= 3 && r.Length >= 3 && !(cyrillic && (l[^1] is 'о' or 'е' || l is "пол" or "полу" or "само" or "сам"));
             if (!particle && !twoWords) continue;
             var sc = Math.Min(zl, zr) + (particle ? 0.3 : -0.3);
             var key = l + " " + r;
@@ -391,7 +395,7 @@ public sealed class SpellFixer
             need += 1.5;
         }
         if (score < need || score - second < 0.8) return null;
-        if (own is { } oz && score - oz < 2.3) return null;
+        if (own is { } oz && score - oz < (rareButReal ? 3.2 : 2.3)) return null;
         // three-letter words: only swapped letters of very common words ("чот" → "что", "teh" → "the")
         if (lower.Length == 3 && !(best.Length == 3 && best.OrderBy(c => c).SequenceEqual(lower.OrderBy(c => c)))) return null;
         int a = token.IndexOf(core, StringComparison.Ordinal);

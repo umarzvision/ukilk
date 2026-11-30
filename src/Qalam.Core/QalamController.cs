@@ -53,7 +53,7 @@ public sealed class QalamController : IDisposable
         engine.Speller ??= new SpellFixer(engine.Detector);
         ApplySettings();
         platform.KeyHandler = OnKey;
-        platform.MouseClicked += () => { lock (_sync) { Engine.Reset(); ClearSuggestion(); _switchedFrom = null; } };
+        platform.MouseClicked += () => { lock (_sync) { Engine.Reset("mouse click"); ClearSuggestion(); _switchedFrom = null; } };
     }
 
     public void ApplySettings()
@@ -86,7 +86,7 @@ public sealed class QalamController : IDisposable
     public bool Paused
     {
         get => Settings.Paused;
-        set { Settings.Paused = value; Engine.Paused = value; Engine.Reset(); Settings.Save(); StateChanged?.Invoke(); }
+        set { Settings.Paused = value; Engine.Paused = value; Engine.Reset("pause"); Settings.Save(); StateChanged?.Invoke(); }
     }
 
     public bool AutoMode
@@ -96,11 +96,13 @@ public sealed class QalamController : IDisposable
     }
 
     private readonly object _sync = new();
+    /// <summary>The last exception while handling a key (tests, diagnostics).</summary>
+    public Exception? LastError { get; private set; }
 
     private bool OnKey(KeyInput k)
     {
         try { lock (_sync) return HandleWithSuggestions(k); }
-        catch { Engine.Reset(); return false; }
+        catch (Exception e) { Log.Error("key handling", e); LastError = e; Engine.Reset("error"); return false; }
     }
 
     private bool HandleWithSuggestions(KeyInput k)
@@ -353,13 +355,13 @@ public sealed class QalamController : IDisposable
         if (k.Ctrl || k.Alt || k.Meta)
         {
             // AltGr on Windows = Ctrl+Alt and types characters; treat like printable but don't track
-            Engine.Reset();
+            Engine.Reset("shortcut " + (k.Ctrl ? "Ctrl+" : "") + (k.Alt ? "Alt+" : "") + (k.Meta ? "Cmd+" : "") + k.KeyName);
             return false;
         }
 
         if (Settings.Paused || IsExcludedApp())
         {
-            if (k.Special == SpecialKey.None) Engine.Reset();
+            if (k.Special == SpecialKey.None) Engine.Reset(Settings.Paused ? "" : "excluded app");
             return false;
         }
 
@@ -389,7 +391,7 @@ public sealed class QalamController : IDisposable
                 return true;
             }
             default:
-                Engine.Reset();
+                Engine.Reset("key " + (k.KeyName ?? k.Special.ToString()));
                 return false;
         }
     }
@@ -476,7 +478,7 @@ public sealed class QalamController : IDisposable
         // right after our own switch the system may still report the old layout for a moment
         if (cur.Id == _switchedFrom && (DateTime.UtcNow - _ownSwitchAt).TotalMilliseconds < 1200) return;
         // the user switched the layout by hand
-        if (Engine.WordInProgress) Engine.MarkWordUnsafe();   // a mixed word: leave it exactly as typed
+        if (Engine.WordInProgress) { Engine.MarkWordUnsafe(); Log.Info($"layout changed in the middle of a word: {Engine.CurrentLayout.Id} → {cur.Id}"); }   // a mixed word: leave it exactly as typed
         else Engine.Reset();
         Engine.CurrentLayout = cur;
     }
@@ -494,7 +496,9 @@ public sealed class QalamController : IDisposable
             _excludedCacheApp = app;
             _excludedCache = app != null && Settings.ExcludedApps.Any(x =>
                 app.Contains(x, StringComparison.OrdinalIgnoreCase));
-            Engine.Reset();
+            // another app is reached by a click or Cmd+Tab — both already start afresh. Resetting here, in
+            // the middle of typing, cut words in half ("Нписал") whenever the app name came back differently.
+            if (!Engine.WordInProgress) Engine.Reset();
         }
         return _excludedCache;
     }

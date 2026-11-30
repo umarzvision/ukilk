@@ -109,6 +109,7 @@ public sealed class SwitcherEngine
             {   // user deleted the space → continue editing the previous word
                 _word.AddRange(_lastWord);
                 _lastWord = new();
+                _unsafeWord = _lastWordUnsafe;   // the tail of a cut word stays untouchable after reopening it
             }
         }
     }
@@ -194,6 +195,7 @@ public sealed class SwitcherEngine
         if (_word.Count > 0)
         {
             _lastWord = new List<KeyStroke>(_word);
+            _lastWordUnsafe = unsafeWord;
             _lastLayout = CurrentLayout;
             _lastConverted = converted;
         }
@@ -361,10 +363,11 @@ public sealed class SwitcherEngine
     /// committed as typed, without any correction.
     /// </summary>
     public void MarkWordUnsafe() { if (_word.Count > 0) _unsafeWord = true; }
-    private bool _unsafeWord;
+    private bool _unsafeWord, _lastWordUnsafe;
 
-    public void Reset()
+    public void Reset(string reason = "")
     {
+        if (_word.Count > 0 && reason.Length > 0) Log.Info($"word interrupted after {_word.Count} keys: {reason}");
         // reset in the middle of a word (focus or app check, click, arrow key…): the letters that follow are
         // only the END of a word whose start we no longer know — never "correct" such a tail ("Нписал", "Ххатар")
         _unsafeWord = _word.Count > 0;
