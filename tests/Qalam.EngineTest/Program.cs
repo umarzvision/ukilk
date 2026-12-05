@@ -28,7 +28,7 @@ Check($"missing file reported: {missing.Error}", missing.State == LlamaEngine.En
 
 double lastProgress = 0;
 var copied = await ModelFiles.CopyToQalamAsync(model, new Progress<double>(f => lastProgress = f), default);
-Check($"model copied to Qalam folder: {copied}", File.Exists(copied) && new FileInfo(copied).Length == new FileInfo(model).Length && ModelFiles.SourceOf(copied) == "Qalam");
+Check($"model copied to Qalam folder: {copied}", File.Exists(copied) && new FileInfo(copied).Length == new FileInfo(model).Length && ModelFiles.SourceOf(copied) == ModelFiles.OwnSource);
 File.Delete(copied);
 Check("Cotypist path recognised", ModelFiles.SourceOf("/Users/x/Library/Application Support/Cotypist/Models/gemma.gguf") == "Cotypist");
 

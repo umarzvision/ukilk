@@ -351,7 +351,7 @@ public sealed class QalamApp : Application
         menu.Items.Add(settings);
         menu.Items.Add(quit);
 
-        _tray = new TrayIcon { Icon = _icoNormal, ToolTipText = "Qalam — переключатель раскладки", Menu = menu, IsVisible = true };
+        _tray = new TrayIcon { Icon = _icoNormal, ToolTipText = "uKilk — переключатель раскладки", Menu = menu, IsVisible = true };
         _tray.Clicked += (_, _) => ShowSettings();
         TrayIcon.SetIcons(this, new TrayIcons { _tray });
     }
@@ -370,7 +370,7 @@ public sealed class QalamApp : Application
         if (_tray != null)
         {
             _tray.Icon = Settings.Paused ? _icoPaused : _icoNormal;
-            _tray.ToolTipText = Settings.Paused ? "Qalam — на паузе" : $"Qalam — работает · {CurrentLayoutName()}";
+            _tray.ToolTipText = Settings.Paused ? "uKilk — на паузе" : $"uKilk — работает · {CurrentLayoutName()}";
         }
         Changed?.Invoke();
     }

@@ -164,7 +164,7 @@ public sealed class LlamaEngine : IDisposable
             if (State == EngineState.Ready && LoadedModel == modelPath) return;
             StopProcess();
             var server = ServerPath;
-            if (server == null) { SetState(EngineState.Failed, "движок не найден в этой сборке Qalam"); return; }
+            if (server == null) { SetState(EngineState.Failed, "движок не найден в этой сборке uKilk"); return; }
             if (!File.Exists(modelPath)) { SetState(EngineState.Failed, "файл модели не найден"); return; }
 
             if (OperatingSystem.IsMacOS()) Unquarantine(Path.GetDirectoryName(server)!);

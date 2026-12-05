@@ -32,7 +32,7 @@ public sealed class SettingsWindow : Window
     public SettingsWindow(QalamApp app)
     {
         _app = app;
-        Title = "Qalam";
+        Title = "uKilk";
         Width = 600; Height = 780; MinWidth = 480; MinHeight = 500;
         Background = Ui.Bg;
         Icon = new WindowIcon(QalamApp.LoadBitmap("qalam.png"));
@@ -66,7 +66,7 @@ public sealed class SettingsWindow : Window
         root.Children.Add(BuildUpdateCard());
         root.Children.Add(new TextBlock
         {
-            Text = $"Qalam {Updater.Current} · студия видеопродакшена «Азия-Плюс» · всё работает на вашем компьютере, без интернета",
+            Text = $"uKilk {Updater.Current} · платформа uMarz, студия видеопродакшена «Азия-Плюс» · всё работает на вашем компьютере, без интернета",
             FontSize = 11, Foreground = Ui.Dim, TextWrapping = TextWrapping.Wrap, HorizontalAlignment = HorizontalAlignment.Center,
             TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 6, 0, 0)
         });
@@ -91,8 +91,9 @@ public sealed class SettingsWindow : Window
     {
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Margin = new Thickness(0, 0, 0, 4) };
         var logo = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        logo.Children.Add(new TextBlock { Text = "Qalam", FontSize = 24, FontWeight = FontWeight.ExtraBold, Foreground = Ui.Text });
-        logo.Children.Add(new TextBlock { Text = ".", FontSize = 24, FontWeight = FontWeight.ExtraBold, Foreground = Ui.Orange });
+        // словесный знак: жёлтая «u» + название (как монетка с «u» на иконке)
+        logo.Children.Add(new TextBlock { Text = "u", FontSize = 24, FontWeight = FontWeight.ExtraBold, Foreground = Ui.Yellow });
+        logo.Children.Add(new TextBlock { Text = "Kilk", FontSize = 24, FontWeight = FontWeight.ExtraBold, Foreground = Ui.Text });
         g.Children.Add(logo);
         _chips.Margin = new Thickness(14, 4, 0, 0);
         _chips.VerticalAlignment = VerticalAlignment.Center;
@@ -107,7 +108,7 @@ public sealed class SettingsWindow : Window
     {
         var p = new StackPanel { Spacing = 8 };
         p.Children.Add(Ui.Title("Нужно разрешение macOS"));
-        p.Children.Add(Ui.Hint("Разрешите доступ: «Системные настройки → Конфиденциальность и безопасность» → «Универсальный доступ» и «Мониторинг ввода». Qalam включится сам."));
+        p.Children.Add(Ui.Hint("Разрешите доступ: «Системные настройки → Конфиденциальность и безопасность» → «Универсальный доступ» и «Мониторинг ввода». uKilk включится сам."));
         var b = Ui.PrimaryButton("Открыть настройки доступа", yellow: true);
         b.HorizontalAlignment = HorizontalAlignment.Left;
         b.Click += (_, _) => _app.Platform?.RequestPermissions();
@@ -241,7 +242,7 @@ public sealed class SettingsWindow : Window
             HotkeyEditor(HotkeyAction.Manual)));
         p.Children.Add(Ui.Row("Исправить выделенный текст", "Выделите фразу, набранную не в той раскладке, и нажмите.",
             HotkeyEditor(HotkeyAction.Selection)));
-        p.Children.Add(Ui.Row("Пауза / продолжить", "Быстро выключить Qalam, например для паролей или кода.",
+        p.Children.Add(Ui.Row("Пауза / продолжить", "Быстро выключить uKilk, например для паролей или кода.",
             HotkeyEditor(HotkeyAction.Pause)));
         p.Children.Add(Ui.Hint("Выберите вариант из списка или нажмите «Записать» и затем любую комбинацию: Ctrl + Shift + Q, F9, CapsLock и т. д."));
         p.Children.Add(_hotkeyNote);
@@ -564,7 +565,7 @@ public sealed class SettingsWindow : Window
         {
             var dest = await ModelFiles.CopyToQalamAsync(src!, progress, _copyCts.Token);
             UseModel(dest);
-            _copyStatus.Text = "Скопировано в папку Qalam — модель останется, даже если удалить программу, из которой она взята.";
+            _copyStatus.Text = "Скопировано в папку uKilk — модель останется, даже если удалить программу, из которой она взята.";
             await ScanModels();
         }
         catch (OperationCanceledException) { _copyStatus.Text = "Копирование отменено."; }
@@ -599,7 +600,7 @@ public sealed class SettingsWindow : Window
         recheck.Click += async (_, _) => { if (_app.Neural != null) { await _app.Neural.RefreshAsync(); _neuralSig = ""; Refresh(); } };
         buttons.Children.Add(_installOllama); buttons.Children.Add(recheck);
         _ollamaPanel.Children.Add(buttons);
-        _ollamaPanel.Children.Add(Ui.Hint("Для тех, у кого уже стоит Ollama: Qalam подключится к ней и сможет сам скачать модель."));
+        _ollamaPanel.Children.Add(Ui.Hint("Для тех, у кого уже стоит Ollama: uKilk подключится к ней и сможет сам скачать модель."));
     }
 
     private List<string> ModelNames()
@@ -649,13 +650,13 @@ public sealed class SettingsWindow : Window
             _modelLabel.Text = $"Модель: {Path.GetFileName(path)} · {ModelFiles.Size(size)} · {ModelFiles.SourceOf(path!)}";
         }
         else _modelLabel.Text = string.IsNullOrEmpty(path) ? "Модель не выбрана" : $"Файл модели не найден: {path}";
-        _copyButton.IsVisible = usable && ModelFiles.SourceOf(path!) != "Qalam";
+        _copyButton.IsVisible = usable && ModelFiles.SourceOf(path!) != ModelFiles.OwnSource;
         if (_copyCts == null && _copyButton.IsVisible && _copyStatus.Text is null or "")
             _copyStatus.Text = "Совет: если модель взята из другой программы, скопируйте её к себе — иначе она пропадёт при удалении той программы.";
 
         var e = n?.Engine;
         string status; IBrush color = Ui.Muted;
-        if (!LlamaEngine.Available) status = "Встроенный движок не найден в этой сборке Qalam.";
+        if (!LlamaEngine.Available) status = "Встроенный движок не найден в этой сборке uKilk.";
         else if (!S.NeuralEnabled) status = "Модуль выключен — модель не загружена и память не занимает.";
         else if (!usable) status = "Выберите файл модели, чтобы включить подсказки.";
         else if (S.NeuralSkipOnBattery && _app.Platform?.IsOnBattery() == true) status = "Ноутбук на батарее — подсказки от модели на паузе.";
@@ -710,7 +711,7 @@ public sealed class SettingsWindow : Window
     {
         var p = new StackPanel();
         p.Children.Add(Ui.Caption("Языки"));
-        p.Children.Add(Ui.Hint("Qalam переключает только между раскладками, установленными в системе. Таджикская раскладка добавляется в настройках языка Windows/macOS (язык «Тоҷикӣ»)."));
+        p.Children.Add(Ui.Hint("uKilk переключает только между раскладками, установленными в системе. Таджикская раскладка добавляется в настройках языка Windows/macOS (язык «Тоҷикӣ»)."));
         _layoutsPanel.Margin = new Thickness(0, 10, 0, 0);
         p.Children.Add(_layoutsPanel);
         return Ui.CardBox(p);
@@ -748,8 +749,8 @@ public sealed class SettingsWindow : Window
     {
         var p = new StackPanel();
         p.Children.Add(Ui.Caption("Слова-исключения"));
-        p.Children.Add(Ui.Hint("Эти слова Qalam никогда не исправляет. Сюда же попадают слова, исправление которых вы отменили."));
-        p.Children.Add(AddRow("Слово, например qalam или ghbdtn", w => _app.Controller?.Engine.Detector.User.AddException(w)));
+        p.Children.Add(Ui.Hint("Эти слова uKilk никогда не исправляет. Сюда же попадают слова, исправление которых вы отменили."));
+        p.Children.Add(AddRow("Слово, например ukilk или ghbdtn", w => _app.Controller?.Engine.Detector.User.AddException(w)));
         _exceptionsList.Margin = new Thickness(0, 10, 0, 0);
         p.Children.Add(_exceptionsList);
         return Ui.CardBox(p);
@@ -759,7 +760,7 @@ public sealed class SettingsWindow : Window
     {
         var p = new StackPanel();
         p.Children.Add(Ui.Caption("Программы-исключения"));
-        p.Children.Add(Ui.Hint("В этих программах Qalam молчит: менеджеры паролей, игры, терминалы. Достаточно части названия процесса."));
+        p.Children.Add(Ui.Hint("В этих программах uKilk молчит: менеджеры паролей, игры, терминалы. Достаточно части названия процесса."));
         p.Children.Add(AddRow("Название программы, например Code или Photoshop", w =>
         {
             if (!S.ExcludedApps.Contains(w, StringComparer.OrdinalIgnoreCase)) S.ExcludedApps.Add(w);
@@ -861,7 +862,7 @@ public sealed class SettingsWindow : Window
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 4, 0, 0) };
         row.Children.Add(check); row.Children.Add(_installButton);
         p.Children.Add(row);
-        p.Children.Add(BoolRow("Проверять автоматически", "Раз в день Qalam смотрит, нет ли новой версии, и показывает пункт в меню значка.",
+        p.Children.Add(BoolRow("Проверять автоматически", "Раз в день uKilk смотрит, нет ли новой версии, и показывает пункт в меню значка.",
             S.AutoCheckUpdates, v => S.AutoCheckUpdates = v));
         p.Children.Add(Ui.Hint("Обновление ставится поверх, настройки и разрешения сохраняются."));
         _app.UpdateStateChanged += () => Dispatcher.UIThread.Post(RefreshUpdate);
@@ -898,7 +899,7 @@ public sealed class SettingsWindow : Window
         try
         {
             await _app.InstallUpdateAsync(r, new Progress<double>(f => _updateStatus.Text = $"Скачиваю {r.Version}… {f:P0}"), _updateCts.Token);
-            _updateStatus.Text = "Устанавливаю — Qalam перезапустится сам.";
+            _updateStatus.Text = "Устанавливаю — uKilk перезапустится сам.";
         }
         catch (OperationCanceledException) { _updateStatus.Text = "Скачивание отменено."; }
         catch (Exception e) { _updateStatus.Text = "Не удалось обновить: " + e.Message; }
@@ -932,7 +933,7 @@ public sealed class SettingsWindow : Window
             _typoSwitch.IsChecked = S.FixTypos;
 
             if (ctl == null) { _statusTitle.Text = "Загружаю словари…"; _statusHint.Text = "Секунду"; }
-            else if (!perms) { _statusTitle.Text = "Ждёт разрешения"; _statusHint.Text = "Без доступа к клавиатуре Qalam не видит нажатия"; }
+            else if (!perms) { _statusTitle.Text = "Ждёт разрешения"; _statusHint.Text = "Без доступа к клавиатуре uKilk не видит нажатия"; }
             else if (S.Paused) { _statusTitle.Text = "На паузе"; _statusHint.Text = $"Продолжить: {S.DescribeAction(HotkeyAction.Pause)}"; }
             else
             {

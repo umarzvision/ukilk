@@ -8,8 +8,11 @@
     <AssemblyName>Qalam</AssemblyName>
     <RootNamespace>Qalam.App</RootNamespace>
     <Version>0.1.0</Version>
-    <Product>Qalam</Product>
-    <Company>Asia-Plus</Company>
+    <!-- Видимое имя — uKilk (платформа uMarz). Имя файла Qalam(.exe/.app) прежнее, чтобы обновления и автозапуск не сломались. -->
+    <Product>uKilk</Product>
+    <AssemblyTitle>uKilk</AssemblyTitle>
+    <Description>uKilk — умная раскладка EN/RU/TJ</Description>
+    <Company>uMarz · Asia-Plus</Company>
     <ApplicationIcon>Assets\qalam.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>

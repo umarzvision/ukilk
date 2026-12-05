@@ -9,6 +9,9 @@ public static class ModelFiles
         public override string ToString() => $"{Name} · {Size(Bytes)} · {Source}";
     }
 
+    /// <summary>Label shown for models in the app's own folder.</summary>
+    public const string OwnSource = "uKilk";
+
     /// <summary>Qalam's own folder for models.</summary>
     public static string ModelsDir => System.IO.Path.Combine(QalamSettings.DataDir, "models");
 
@@ -46,7 +49,7 @@ public static class ModelFiles
         var result = new Dictionary<string, Found>(StringComparer.OrdinalIgnoreCase);
         foreach (var (dir, depth) in SearchRoots())
             Walk(dir, depth, result, ct);
-        return result.Values.OrderByDescending(f => f.Source == "Qalam").ThenBy(f => f.Bytes).ToList();
+        return result.Values.OrderByDescending(f => f.Source == OwnSource).ThenBy(f => f.Bytes).ToList();
     }
 
     private static void Walk(string dir, int depth, Dictionary<string, Found> result, CancellationToken ct)
@@ -78,7 +81,7 @@ public static class ModelFiles
     public static string SourceOf(string path)
     {
         var p = path.Replace('\\', '/').ToLowerInvariant();
-        if (p.StartsWith(ModelsDir.Replace('\\', '/').ToLowerInvariant())) return "Qalam";
+        if (p.StartsWith(ModelsDir.Replace('\\', '/').ToLowerInvariant())) return OwnSource;
         if (p.Contains("cotypist")) return "Cotypist";
         if (p.Contains("/.lmstudio/") || p.Contains("lm studio") || p.Contains("lmstudio")) return "LM Studio";
         if (p.Contains("huggingface")) return "Hugging Face";

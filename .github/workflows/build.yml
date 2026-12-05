@@ -78,11 +78,14 @@ jobs:
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
           & $iscc packaging/windows/qalam.iss
-          Compress-Archive -Path out/win-x64/* -DestinationPath "out/Qalam-${env:QALAM_VERSION}-windows-portable.zip"
+          Compress-Archive -Path out/win-x64/* -DestinationPath "out/uKilk-${env:QALAM_VERSION}-windows-portable.zip"
+          # copy for Qalam <= 0.1.x: its built-in updater only looks for "Qalam-Setup-*.exe"
+          Copy-Item "out/uKilk-Setup-${env:QALAM_VERSION}.exe" "out/Qalam-Setup-${env:QALAM_VERSION}.exe"
       - uses: actions/upload-artifact@v4
         with:
-          name: qalam-windows
+          name: ukilk-windows
           path: |
+            out/uKilk-Setup-*.exe
             out/Qalam-Setup-*.exe
             out/*-windows-portable.zip
 
@@ -134,6 +137,8 @@ jobs:
           cp -R out/${{ matrix.rid }}/* $APP/Contents/MacOS/
           sed "s/__VERSION__/$QALAM_VERSION/g" packaging/macos/Info.plist > $APP/Contents/Info.plist
           cp packaging/macos/qalam.icns $APP/Contents/Resources/
+          # visible name uKilk (Finder / Launchpad / Spotlight); the bundle folder stays Qalam.app
+          cp -R packaging/macos/ru.lproj packaging/macos/en.lproj packaging/macos/Base.lproj $APP/Contents/Resources/
           chmod +x $APP/Contents/MacOS/Qalam
           # Persistent self-signed identity (repo secrets) → macOS keeps Accessibility / Input Monitoring
           # permissions across updates. Without the secrets: ad-hoc signature as before.
@@ -158,10 +163,10 @@ jobs:
           DR=$(codesign -d -r- $APP 2>&1 | grep designated | head -1)
           echo "::notice::${{ matrix.rid }} signed with ${SIGN:0:12}… — $DR"
           mkdir -p out/dmg && cp -R $APP out/dmg/ && ln -s /Applications out/dmg/Applications
-          hdiutil create -volname Qalam -srcfolder out/dmg -ov -format UDZO "out/Qalam-$QALAM_VERSION-macOS-$ARCH.dmg"
+          hdiutil create -volname uKilk -srcfolder out/dmg -ov -format UDZO "out/uKilk-$QALAM_VERSION-macOS-$ARCH.dmg"
       - uses: actions/upload-artifact@v4
         with:
-          name: qalam-${{ matrix.rid }}
+          name: ukilk-${{ matrix.rid }}
           path: out/*.dmg
 
   release:
@@ -184,9 +189,11 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.QALAM_VERSION }}
-          name: Qalam ${{ env.QALAM_VERSION }}
+          name: uKilk ${{ env.QALAM_VERSION }}
           target_commitish: ${{ github.sha }}
           body: |
-            **Windows:** `Qalam-Setup-….exe` — установщик (без прав администратора) или portable .zip.
-            **macOS:** `…-macOS-AppleSilicon.dmg` для M1–M4, `…-Intel.dmg` для Intel. Первый запуск: правый клик → «Открыть», затем разрешить «Универсальный доступ» и «Мониторинг ввода».
+            **uKilk** (бывший Qalam) — умная раскладка EN/RU/TJ. Часть платформы uMarz.
+
+            **Windows:** `uKilk-Setup-….exe` — установщик (без прав администратора; обновит стоящий Qalam) или portable .zip. Файл `Qalam-Setup-….exe` — тот же установщик для встроенного обновления старых версий.
+            **macOS:** `…-macOS-AppleSilicon.dmg` для M1–M4, `…-Intel.dmg` для Intel. Первый запуск: правый клик → «Открыть», затем разрешить «Универсальный доступ» и «Мониторинг ввода». Обновление со старого Qalam сохраняет разрешения.
           files: dist/*

@@ -13,7 +13,7 @@ namespace Qalam.Core;
 /// </summary>
 public static class Updater
 {
-    public const string Repo = "ustokhona/qalam";
+    public const string Repo = "umarzvision/ukilk";
     public static string ReleasesPage => $"https://github.com/{Repo}/releases/latest";
 
     public sealed record Release(Version Version, string Tag, string PageUrl, string? AssetUrl, string? AssetName, long AssetBytes);
@@ -43,7 +43,8 @@ public static class Updater
             return name.EndsWith(".dmg", StringComparison.OrdinalIgnoreCase) &&
                    name.Contains(RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "AppleSilicon" : "Intel", StringComparison.OrdinalIgnoreCase);
         if (OperatingSystem.IsWindows())
-            return name.StartsWith("Qalam-Setup", StringComparison.OrdinalIgnoreCase) && name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
+            return (name.StartsWith("uKilk-Setup", StringComparison.OrdinalIgnoreCase) || name.StartsWith("Qalam-Setup", StringComparison.OrdinalIgnoreCase))
+                   && name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
         return false;
     }
 
@@ -70,7 +71,7 @@ public static class Updater
     private static HttpClient NewClient(TimeSpan timeout)
     {
         var http = new HttpClient { Timeout = timeout };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd($"Qalam/{Current}");   // GitHub API requires a User-Agent
+        http.DefaultRequestHeaders.UserAgent.ParseAdd($"uKilk/{Current}");   // GitHub API requires a User-Agent
         return http;
     }
 
@@ -173,7 +174,7 @@ public static class Updater
         }
         if (OperatingSystem.IsMacOS())
         {
-            var app = MacAppBundle() ?? throw new InvalidOperationException("Qalam запущен не из программы Qalam.app");
+            var app = MacAppBundle() ?? throw new InvalidOperationException("uKilk запущен не из установленной программы (Qalam.app)");
             var mount = Path.Combine(Path.GetTempPath(), "qalam-update-" + Guid.NewGuid().ToString("N")[..8]);
             var staging = Path.Combine(Path.GetDirectoryName(app)!, ".Qalam-update.app");
             var log = Path.Combine(QalamSettings.DataDir, "update.log");
